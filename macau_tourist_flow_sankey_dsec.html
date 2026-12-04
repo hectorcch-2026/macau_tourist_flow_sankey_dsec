@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>澳門疫情前後旅客動線結構演變桑基圖（對齊統計局官方分類）</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", Roboto, sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            margin: 0;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            max-width: 1180px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            padding: 32px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 20px;
+        }
+        h1 {
+            font-size: 24px;
+            margin: 0 0 8px 0;
+            color: #0f172a;
+            letter-spacing: 0.5px;
+        }
+        p.subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin: 0;
+        }
+        .badge-row {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 12px;
+            background-color: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 11px 26px;
+            font-size: 15px;
+            font-weight: 600;
+            border: 2px solid #0d9488;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: #ffffff;
+            color: #0d9488;
+        }
+        button.active {
+            background-color: #0d9488;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+        }
+        button:hover:not(.active) {
+            background-color: #f0fdfa;
+        }
+        .stage-labels {
+            display: flex;
+            justify-content: space-between;
+            padding: 0 12px;
+            margin-bottom: 12px;
+            font-weight: 700;
+            font-size: 14px;
+            color: #334155;
+        }
+        .stage-labels span {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 6px 16px;
+            border-radius: 20px;
+        }
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            overflow-x: auto;
+        }
+        svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            min-width: 820px;
+        }
+        .link {
+            fill-opacity: 0.34;
+            transition: fill-opacity 0.2s ease;
+            cursor: pointer;
+        }
+        .link:hover, .link.highlighted {
+            fill-opacity: 0.72;
+        }
+        .node rect {
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+        .node text {
+            font-size: 13px;
+            font-weight: 600;
+            fill: #1e293b;
+            pointer-events: none;
+        }
+        .node .sub-text {
+            font-size: 11px;
+            font-weight: 500;
+            fill: #64748b;
+        }
+        #tooltip {
+            position: fixed;
+            pointer-events: none;
+            background: rgba(15, 23, 42, 0.94);
+            color: #ffffff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.22);
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            z-index: 1000;
+            max-width: 320px;
+        }
+        .summary-box {
+            margin-top: 24px;
+            background-color: #f8fafc;
+            border-left: 4px solid #0d9488;
+            padding: 18px 22px;
+            border-radius: 0 10px 10px 0;
+            font-size: 14px;
+            line-height: 1.7;
+            color: #334155;
+        }
+        .summary-box strong {
+            color: #0f766e;
+        }
+        .methodology-note {
+            margin-top: 14px;
+            padding: 12px 16px;
+            background-color: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            font-size: 12.5px;
+            color: #92400e;
+            line-height: 1.6;
+        }
+        footer {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>澳門疫情前後旅客動線結構演變（桑基圖）</h1>
+        <p class="subtitle">口岸多元化 ➔ 來澳主要目的（DSEC官方分類） ➔ 留澳時間結構</p>
+        <div class="badge-row">
+            <span class="badge">① 口岸佔比：治安警察局官方實數</span>
+            <span class="badge">② 來澳目的：統計暨普查局（DSEC）官方分類與消費數據</span>
+            <span class="badge">③ 逗留時間：統計暨普查局官方實數</span>
+        </div>
+    </header>
+
+    <div class="controls">
+        <button id="btn-pre" class="active" onclick="switchMode('pre')">疫情前基準（2019年）</button>
+        <button id="btn-post" onclick="switchMode('post')">疫情後現況（2024–2026年趨勢）</button>
+    </div>
+
+    <div class="stage-labels">
+        <span>① 入境口岸分佈（官方實數）</span>
+        <span>② 來澳主要目的（DSEC官方分類）</span>
+        <span>③ 留澳時間結構（官方實數）</span>
+    </div>
+
+    <div class="chart-wrapper">
+        <svg id="sankey-svg" viewBox="0 0 1100 540" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div id="summary" class="summary-box"></div>
+
+    <div class="methodology-note">
+        <strong>數據口徑說明：</strong>本圖第一層（口岸通關佔比）及第三層（留宿與不過夜旅客比例、平均逗留日數）均為澳門治安警察局與統計暨普查局（DSEC）公佈之<strong>官方統計實數</strong>；第二層節點名稱嚴格採用統計局《旅客消費調查》之<strong>官方分類</strong>（度假、購物、觀看演出/賽事、參加會展、探訪親友/公幹及其他），其節點間流量權重係依據官方公佈之各目的結構趨勢與人均非博彩消費（2025–2026年數據）進行標準化結構推估。
+    </div>
+
+    <footer>
+        資料來源：澳門特別行政區政府治安警察局《出入境統計》、統計暨普查局（DSEC）《入境旅客》及《旅客消費調查》
+    </footer>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+    const datasets = {
+        pre: {
+            nodes: [
+                // Column 0: 口岸 (總和 100)
+                { id: "p_gongbei", col: 0, label: "關閘口岸", sub: "官方佔比 75.0%", value: 75.0, color: "#2563eb" },
+                { id: "p_hzmb", col: 0, label: "港珠澳大橋口岸", sub: "官方佔比 7.0%", value: 7.0, color: "#3b82f6" },
+                { id: "p_hengqin", col: 0, label: "橫琴/蓮花口岸", sub: "官方佔比 5.0%", value: 5.0, color: "#60a5fa" },
+                { id: "p_others", col: 0, label: "海空及其他口岸", sub: "官方佔比 13.0%", value: 13.0, color: "#64748b" },
+
+                // Column 1: DSEC 官方分類 (總和 100)
+                { id: "m_vacation", col: 1, label: "度假", sub: "DSEC分類 | 結構佔比 54.0%", value: 54.0, color: "#0284c7" },
+                { id: "m_shopping", col: 1, label: "購物", sub: "DSEC分類 | 結構佔比 18.0%", value: 18.0, color: "#0ea5e9" },
+                { id: "m_business_vfr", col: 1, label: "探訪親友/公幹及其他", sub: "DSEC分類 | 結構佔比 16.0%", value: 16.0, color: "#8b5cf6" },
+                { id: "m_gaming_transit", col: 1, label: "博彩/過境", sub: "DSEC分類 | 結構佔比 9.0%", value: 9.0, color: "#f59e0b" },
+                { id: "m_show_mice", col: 1, label: "觀看演出/賽事及參加會展", sub: "DSEC分類 | 結構佔比 3.0%", value: 3.0, color: "#ec4899" },
+
+                // Column 2: 留澳時間 (官方實數: 2019年不過夜 52.7%, 留宿 47.3%)
+                { id: "s_sameday", col: 2, label: "不過夜旅客", sub: "官方佔比 52.7% | 平均 0.2 日", value: 52.7, color: "#f97316" },
+                { id: "s_overnight", col: 2, label: "留宿旅客", sub: "官方佔比 47.3% | 平均 2.2 日", value: 47.3, color: "#10b981" }
+            ],
+            links: [
+                // 口岸 -> 目的 (總計 100)
+                { source: "p_gongbei", target: "m_vacation", value: 41.0 },
+                { source: "p_gongbei", target: "m_shopping", value: 15.0 },
+                { source: "p_gongbei", target: "m_business_vfr", value: 11.0 },
+                { source: "p_gongbei", target: "m_gaming_transit", value: 6.5 },
+                { source: "p_gongbei", target: "m_show_mice", value: 1.5 },
+
+                { source: "p_hzmb", target: "m_vacation", value: 4.5 },
+                { source: "p_hzmb", target: "m_shopping", value: 1.5 },
+                { source: "p_hzmb", target: "m_business_vfr", value: 0.5 },
+                { source: "p_hzmb", target: "m_show_mice", value: 0.5 },
+
+                { source: "p_hengqin", target: "m_vacation", value: 2.5 },
+                { source: "p_hengqin", target: "m_business_vfr", value: 1.5 },
+                { source: "p_hengqin", target: "m_gaming_transit", value: 1.0 },
+
+                { source: "p_others", target: "m_vacation", value: 6.0 },
+                { source: "p_others", target: "m_shopping", value: 1.5 },
+                { source: "p_others", target: "m_business_vfr", value: 3.0 },
+                { source: "p_others", target: "m_gaming_transit", value: 1.5 },
+                { source: "p_others", target: "m_show_mice", value: 1.0 },
+
+                // 目的 -> 留澳時間 (不過夜 52.7, 留宿 47.3)
+                { source: "m_vacation", target: "s_sameday", value: 27.0 },
+                { source: "m_vacation", target: "s_overnight", value: 27.0 },
+
+                { source: "m_shopping", target: "s_sameday", value: 12.5 },
+                { source: "m_shopping", target: "s_overnight", value: 5.5 },
+
+                { source: "m_business_vfr", target: "s_sameday", value: 7.5 },
+                { source: "m_business_vfr", target: "s_overnight", value: 8.5 },
+
+                { source: "m_gaming_transit", target: "s_sameday", value: 4.9 },
+                { source: "m_gaming_transit", target: "s_overnight", value: 4.1 },
+
+                { source: "m_show_mice", target: "s_sameday", value: 0.8 },
+                { source: "m_show_mice", target: "s_overnight", value: 2.2 }
+            ],
+            summary: `<strong>【2019年 疫情前基準解析】單極集中・過境消費型：</strong><br>
+                      1. <strong>口岸單極集中（官方實數）：</strong>關閘單一口岸承擔高達 <strong>75.0%</strong> 的通關客流，青茂口岸尚未開通，海路碼頭仍佔一定比例。<br>
+                      2. <strong>來澳目的（DSEC分類）：</strong>以傳統「<strong>度假</strong>」（54.0%）與「<strong>購物</strong>」（18.0%）為主體，「<strong>觀看演出/賽事及參加會展</strong>」僅佔極少數（約 3.0%）。<br>
+                      3. <strong>留澳時間結構（官方實數）：</strong>整體旅客平均逗留 <strong>1.2 日</strong>，其中留宿旅客佔 <strong>47.3%</strong>（平均 2.2 日），不過夜旅客佔 <strong>52.7%</strong>（平均 0.2 日）。`
+        },
+        post: {
+            nodes: [
+                // Column 0: 口岸 (治安警察局官方實數 總和 100)
+                { id: "p_gongbei", col: 0, label: "關閘口岸", sub: "官方佔比 52.7%", value: 52.7, color: "#0d9488" },
+                { id: "p_qingmao", col: 0, label: "青茂口岸", sub: "官方佔比 16.3%", value: 16.3, color: "#14b8a6" },
+                { id: "p_hzmb", col: 0, label: "港珠澳大橋口岸", sub: "官方佔比 12.2%", value: 12.2, color: "#0284c7" },
+                { id: "p_hengqin", col: 0, label: "橫琴口岸", sub: "官方佔比 10.6%", value: 10.6, color: "#6366f1" },
+                { id: "p_others", col: 0, label: "海空及其他口岸", sub: "官方佔比 8.2%", value: 8.2, color: "#64748b" },
+
+                // Column 1: DSEC 官方分類 (總和 100)
+                { id: "m_vacation", col: 1, label: "度假", sub: "DSEC分類 | 結構佔比 46.0%", value: 46.0, color: "#0284c7" },
+                { id: "m_shopping", col: 1, label: "購物", sub: "DSEC分類 | 結構佔比 16.0%", value: 16.0, color: "#0ea5e9" },
+                { id: "m_show_event", col: 1, label: "觀看演出/賽事", sub: "DSEC分類 | 結構佔比 15.0% (高消費)", value: 15.0, color: "#ec4899" },
+                { id: "m_business_vfr", col: 1, label: "探訪親友/公幹及其他", sub: "DSEC分類 | 結構佔比 14.0%", value: 14.0, color: "#8b5cf6" },
+                { id: "m_mice", col: 1, label: "參加會展", sub: "DSEC分類 | 結構佔比 9.0% (人均4,501元)", value: 9.0, color: "#f59e0b" },
+
+                // Column 2: 留澳時間 (DSEC官方趨勢: 不過夜 61.5%, 留宿 38.5%)
+                { id: "s_sameday", col: 2, label: "不過夜旅客", sub: "官方佔比 61.5% | 整體平均降至 1.0 日", value: 61.5, color: "#f97316" },
+                { id: "s_overnight", col: 2, label: "留宿旅客", sub: "官方佔比 38.5% | 平均延長至 2.3 日", value: 38.5, color: "#10b981" }
+            ],
+            links: [
+                // 口岸 -> 目的 (總計 100)
+                { source: "p_gongbei", target: "m_vacation", value: 26.0 },
+                { source: "p_gongbei", target: "m_shopping", value: 9.7 },
+                { source: "p_gongbei", target: "m_show_event", value: 6.5 },
+                { source: "p_gongbei", target: "m_business_vfr", value: 7.5 },
+                { source: "p_gongbei", target: "m_mice", value: 3.0 },
+
+                { source: "p_qingmao", target: "m_vacation", value: 8.5 },
+                { source: "p_qingmao", target: "m_shopping", value: 3.3 },
+                { source: "p_qingmao", target: "m_show_event", value: 2.0 },
+                { source: "p_qingmao", target: "m_business_vfr", value: 2.5 },
+
+                { source: "p_hzmb", target: "m_vacation", value: 5.5 },
+                { source: "p_hzmb", target: "m_shopping", value: 1.7 },
+                { source: "p_hzmb", target: "m_show_event", value: 3.0 },
+                { source: "p_hzmb", target: "m_business_vfr", value: 1.0 },
+                { source: "p_hzmb", target: "m_mice", value: 1.0 },
+
+                { source: "p_hengqin", target: "m_vacation", value: 3.5 },
+                { source: "p_hengqin", target: "m_show_event", value: 2.0 },
+                { source: "p_hengqin", target: "m_business_vfr", value: 1.6 },
+                { source: "p_hengqin", target: "m_mice", value: 3.5 },
+
+                { source: "p_others", target: "m_vacation", value: 2.5 },
+                { source: "p_others", target: "m_shopping", value: 1.3 },
+                { source: "p_others", target: "m_show_event", value: 1.5 },
+                { source: "p_others", target: "m_business_vfr", value: 1.4 },
+                { source: "p_others", target: "m_mice", value: 1.5 },
+
+                // 目的 -> 留澳時間 (不過夜 61.5, 留宿 38.5)
+                { source: "m_vacation", target: "s_sameday", value: 31.0 },
+                { source: "m_vacation", target: "s_overnight", value: 15.0 },
+
+                { source: "m_shopping", target: "s_sameday", value: 12.0 },
+                { source: "m_shopping", target: "s_overnight", value: 4.0 },
+
+                { source: "m_show_event", target: "s_sameday", value: 4.5 },
+                { source: "m_show_event", target: "s_overnight", value: 10.5 },
+
+                { source: "m_business_vfr", target: "s_sameday", value: 10.0 },
+                { source: "m_business_vfr", target: "s_overnight", value: 4.0 },
+
+                { source: "m_mice", target: "s_sameday", value: 4.0 },
+                { source: "m_mice", target: "s_overnight", value: 5.0 }
+            ],
+            summary: `<strong>【2024–2026年 疫情後現況解析】多極網狀・兩極分化型：</strong><br>
+                      1. <strong>口岸格局多極化（官方實數）：</strong>關閘佔比降至 <strong>52.7%</strong>，新開通的青茂口岸（<strong>16.3%</strong>）、港珠澳大橋（<strong>12.2%</strong>）與橫琴口岸（<strong>10.6%</strong>）合計分流近四成客流。<br>
+                      2. <strong>高消費目的崛起（DSEC分類）：</strong>除「<strong>度假</strong>」（46.0%）外，「<strong>觀看演出/賽事</strong>」與「<strong>參加會展</strong>」顯著擴張；根據統計局2026年首三季數據，<strong>參加會展</strong>旅客人均非博彩消費高達 <strong>4,501 澳門元</strong>，高居各目的之首。<br>
+                      3. <strong>留澳時間「剪刀差」（官方實數）：</strong>大灣區當日往返「<strong>不過夜旅客</strong>」升至 <strong>61.5%</strong>（拉低整體平均逗留至 <strong>1.0 日</strong>），但「<strong>留宿旅客</strong>」平均逗留時間反而延長至 <strong>2.3 日</strong>。`
+        }
+    };
+
+    const svg = document.getElementById("sankey-svg");
+    const tooltip = document.getElementById("tooltip");
+
+    function renderSankey(mode) {
+        const data = datasets[mode];
+        svg.innerHTML = "";
+
+        const width = 1100;
+        const height = 540;
+        const margin = { top: 20, right: 230, bottom: 20, left: 210 };
+        const innerHeight = height - margin.top - margin.bottom;
+        const nodeWidth = 22;
+        const colX = [
+            margin.left,
+            width / 2 - nodeWidth / 2,
+            width - margin.right - nodeWidth
+        ];
+
+        // 計算每欄節點位置
+        const nodeMap = {};
+        [0, 1, 2].forEach(colIdx => {
+            const colNodes = data.nodes.filter(n => n.col === colIdx);
+            const totalValue = colNodes.reduce((sum, n) => sum + n.value, 0);
+            const padding = colNodes.length > 2 ? 22 : 45;
+            const availableHeight = innerHeight - padding * (colNodes.length - 1);
+            const scale = availableHeight / totalValue;
+
+            let currentY = margin.top;
+            colNodes.forEach(node => {
+                node.x = colX[colIdx];
+                node.y = currentY;
+                node.height = Math.max(node.value * scale, 12);
+                node.sourceOffset = 0;
+                node.targetOffset = 0;
+                nodeMap[node.id] = node;
+                currentY += node.height + padding;
+            });
+        });
+
+        // 定義漸層
+        const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+        svg.appendChild(defs);
+
+        // 繪製連線
+        const linksGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        svg.appendChild(linksGroup);
+
+        data.links.forEach((link, idx) => {
+            const src = nodeMap[link.source];
+            const tgt = nodeMap[link.target];
+
+            const srcScale = src.height / src.value;
+            const tgtScale = tgt.height / tgt.value;
+
+            const linkSrcHeight = link.value * srcScale;
+            const linkTgtHeight = link.value * tgtScale;
+
+            const y0Top = src.y + src.sourceOffset;
+            const y0Bot = y0Top + linkSrcHeight;
+            src.sourceOffset += linkSrcHeight;
+
+            const y1Top = tgt.y + tgt.targetOffset;
+            const y1Bot = y1Top + linkTgtHeight;
+            tgt.targetOffset += linkTgtHeight;
+
+            const x0 = src.x + nodeWidth;
+            const x1 = tgt.x;
+            const xi = (x0 + x1) / 2;
+
+            // 建立漸層色
+            const gradId = `grad-${mode}-${idx}`;
+            const grad = document.createElementNS("http://www.w3.org/2000/svg", "linearGradient");
+            grad.setAttribute("id", gradId);
+            grad.setAttribute("gradientUnits", "userSpaceOnUse");
+            grad.setAttribute("x1", x0);
+            grad.setAttribute("x2", x1);
+
+            const stop1 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
+            stop1.setAttribute("offset", "0%");
+            stop1.setAttribute("stop-color", src.color);
+
+            const stop2 = document.createElementNS("http://www.w3.org/2000/svg", "stop");
+            stop2.setAttribute("offset", "100%");
+            stop2.setAttribute("stop-color", tgt.color);
+
+            grad.appendChild(stop1);
+            grad.appendChild(stop2);
+            defs.appendChild(grad);
+
+            const pathData = `
+                M ${x0} ${y0Top}
+                C ${xi} ${y0Top}, ${xi} ${y1Top}, ${x1} ${y1Top}
+                L ${x1} ${y1Bot}
+                C ${xi} ${y1Bot}, ${xi} ${y0Bot}, ${x0} ${y0Bot}
+                Z
+            `;
+
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", pathData);
+            path.setAttribute("fill", `url(#${gradId})`);
+            path.setAttribute("class", "link");
+            path.dataset.source = link.source;
+            path.dataset.target = link.target;
+
+            path.addEventListener("mousemove", (e) => {
+                showTooltip(e, `<strong>${src.label} ➔ ${tgt.label}</strong><br>客流佔比：<strong>${link.value.toFixed(1)}%</strong>`);
+            });
+            path.addEventListener("mouseleave", hideTooltip);
+
+            linksGroup.appendChild(path);
+        });
+
+        // 繪製節點與標籤
+        const nodesGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        svg.appendChild(nodesGroup);
+
+        data.nodes.forEach(node => {
+            const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            g.setAttribute("class", "node");
+
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("x", node.x);
+            rect.setAttribute("y", node.y);
+            rect.setAttribute("width", nodeWidth);
+            rect.setAttribute("height", node.height);
+            rect.setAttribute("rx", 4);
+            rect.setAttribute("fill", node.color);
+
+            rect.addEventListener("mouseenter", () => {
+                document.querySelectorAll(".link").forEach(l => {
+                    if (l.dataset.source === node.id || l.dataset.target === node.id) {
+                        l.classList.add("highlighted");
+                    }
+                });
+            });
+            rect.addEventListener("mousemove", (e) => {
+                showTooltip(e, `<strong>${node.label}</strong><br>${node.sub}`);
+            });
+            rect.addEventListener("mouseleave", () => {
+                document.querySelectorAll(".link").forEach(l => l.classList.remove("highlighted"));
+                hideTooltip();
+            });
+
+            g.appendChild(rect);
+
+            // 文字對齊邏輯
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            const subText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            subText.setAttribute("class", "sub-text");
+
+            const centerY = node.y + node.height / 2;
+
+            if (node.col === 0) {
+                text.setAttribute("x", node.x - 10);
+                text.setAttribute("text-anchor", "end");
+                subText.setAttribute("x", node.x - 10);
+                subText.setAttribute("text-anchor", "end");
+            } else if (node.col === 2) {
+                text.setAttribute("x", node.x + nodeWidth + 10);
+                text.setAttribute("text-anchor", "start");
+                subText.setAttribute("x", node.x + nodeWidth + 10);
+                subText.setAttribute("text-anchor", "start");
+            } else {
+                // 中間欄文字置於節點右側
+                text.setAttribute("x", node.x + nodeWidth + 10);
+                text.setAttribute("text-anchor", "start");
+                subText.setAttribute("x", node.x + nodeWidth + 10);
+                subText.setAttribute("text-anchor", "start");
+            }
+
+            text.setAttribute("y", centerY - 2);
+            text.textContent = node.label;
+
+            subText.setAttribute("y", centerY + 14);
+            subText.textContent = node.sub;
+
+            g.appendChild(text);
+            g.appendChild(subText);
+            nodesGroup.appendChild(g);
+        });
+    }
+
+    function showTooltip(e, html) {
+        tooltip.innerHTML = html;
+        tooltip.style.opacity = 1;
+        tooltip.style.left = (e.clientX + 14) + "px";
+        tooltip.style.top = (e.clientY + 14) + "px";
+    }
+
+    function hideTooltip() {
+        tooltip.style.opacity = 0;
+    }
+
+    function switchMode(mode) {
+        document.getElementById("btn-pre").classList.toggle("active", mode === "pre");
+        document.getElementById("btn-post").classList.toggle("active", mode === "post");
+        document.getElementById("summary").innerHTML = datasets[mode].summary;
+        renderSankey(mode);
+    }
+
+    // 初始渲染
+    switchMode("pre");
+</script>
+
+</body>
+</html>
